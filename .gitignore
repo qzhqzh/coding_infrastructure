@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.ci-backups/
+*.log
+.DS_Store
+dist/**/*.js
+dist/**/*.js.map

@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+  <title>编辑器配置管理工具</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .header {
+      background: #252526;
+      padding: 16px 24px;
+      border-bottom: 1px solid #3c3c3c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      color: #fff;
+    }
+    
+    .tabs {
+      display: flex;
+      background: #252526;
+      border-bottom: 1px solid #3c3c3c;
+    }
+    
+    .tab {
+      padding: 12px 24px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: #969696;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .tab:hover {
+      color: #e0e0e0;
+      background: #2a2d2e;
+    }
+    
+    .tab.active {
+      color: #fff;
+      background: #1e1e1e;
+      border-bottom: 2px solid #007acc;
+    }
+    
+    .content {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+    
+    .panel {
+      display: none;
+    }
+    
+    .panel.active {
+      display: block;
+    }
+    
+    .card {
+      background: #252526;
+      border: 1px solid #3c3c3c;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    
+    .card h3 {
+      font-size: 16px;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #969696;
+      font-size: 13px;
+    }
+    
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      background: #3c3c3c;
+      border: 1px solid #5c5c5c;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #007acc;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #007acc;
+      color: #fff;
+    }
+    
+    .btn-primary:hover {
+      background: #005a9e;
+    }
+    
+    .btn-danger {
+      background: #d32f2f;
+      color: #fff;
+    }
+    
+    .btn-danger:hover {
+      background: #b71c1c;
+    }
+    
+    .btn-secondary {
+      background: #5c5c5c;
+      color: #fff;
+    }
+    
+    .btn-secondary:hover {
+      background: #6c6c6c;
+    }
+    
+    .backup-item {
+      background: #2d2d2d;
+      border: 1px solid #3c3c3c;
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .backup-info {
+      flex: 1;
+    }
+    
+    .backup-name {
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    
+    .backup-meta {
+      font-size: 12px;
+      color: #969696;
+    }
+    
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #969696;
+    }
+    
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    
+    .config-explanation {
+      background: #1e1e1e;
+      border: 1px solid #3c3c3c;
+      border-radius: 6px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    
+    .config-explanation h4 {
+      color: #fff;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    
+    .config-item {
+      padding: 8px 0;
+      border-bottom: 1px solid #3c3c3c;
+    }
+    
+    .config-item:last-child {
+      border-bottom: none;
+    }
+    
+    .config-key {
+      color: #9cdcfe;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    
+    .config-value {
+      color: #ce9178;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    
+    .config-desc {
+      color: #969696;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    
+    .category-badge {
+      display: inline-block;
+      background: #007acc;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      margin-right: 8px;
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      animation: slideIn 0.3s ease;
+      z-index: 1000;
+    }
+    
+    .toast-success {
+      background: #2e7d32;
+      color: #fff;
+    }
+    
+    .toast-error {
+      background: #c62828;
+      color: #fff;
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #969696;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>编辑器配置管理工具</h1>
+  </div>
+  
+  <div class="tabs">
+    <button class="tab active" data-tab="backup">备份管理</button>
+    <button class="tab" data-tab="export">导出配置</button>
+    <button class="tab" data-tab="presets">经典配置</button>
+  </div>
+  
+  <div class="content">
+    <div class="panel active" id="panel-backup">
+      <div class="card">
+        <h3>备份列表</h3>
+        <div id="backup-list">
+          <div class="loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="panel" id="panel-export">
+      <div class="card">
+        <h3>导出编辑器配置</h3>
+        <div class="form-group">
+          <label>备份名称</label>
+          <input type="text" id="export-name" placeholder="例如: 我的VSCode配置">
+        </div>
+        <div class="form-group">
+          <label>编辑器</label>
+          <select id="export-editor">
+            <option value="">选择编辑器...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>描述 (可选)</label>
+          <input type="text" id="export-desc" placeholder="例如: 开发专用配置">
+        </div>
+        <button class="btn btn-primary" id="btn-export">导出配置</button>
+      </div>
+      
+      <div class="card" id="export-result" style="display: none;">
+        <h3>导出成功!</h3>
+        <div id="export-explanations"></div>
+      </div>
+    </div>
+    
+    <div class="panel" id="panel-presets">
+      <div class="card">
+        <h3>经典配置库</h3>
+        <p style="color: #969696; margin-bottom: 16px;">预设配置文件可帮助您快速上手各类编辑器的推荐配置</p>
+        
+        <div class="backup-item">
+          <div class="backup-info">
+            <div class="backup-name">VSCode Developer</div>
+            <div class="backup-meta">适合日常开发 - 包含格式化、自动保存、括号着色等</div>
+          </div>
+          <div class="backup-actions">
+            <button class="btn btn-secondary btn-sm" onclick="alert('请查看 src/presets/vscode/ 目录')">查看配置</button>
+          </div>
+        </div>
+        
+        <div class="backup-item">
+          <div class="backup-info">
+            <div class="backup-name">VSCode Minimalist</div>
+            <div class="backup-meta">极简风格 - 大字号，专注代码阅读</div>
+          </div>
+          <div class="backup-actions">
+            <button class="btn btn-secondary btn-sm" onclick="alert('请查看 src/presets/vscode/ 目录')">查看配置</button>
+          </div>
+        </div>
+        
+        <div class="backup-item">
+          <div class="backup-info">
+            <div class="backup-name">Trae Developer</div>
+            <div class="backup-meta">Trae 编辑器开发配置</div>
+          </div>
+          <div class="backup-actions">
+            <button class="btn btn-secondary btn-sm" onclick="alert('请查看 src/presets/trae/ 目录')">查看配置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div id="toast" class="toast" style="display: none;"></div>
+
+  <script>
+    const api = window.electronAPI;
+    
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        
+        tab.classList.add('active');
+        const panelId = 'panel-' + tab.dataset.tab;
+        document.getElementById(panelId).classList.add('active');
+        
+        if (tab.dataset.tab === 'backup') {
+          loadBackups();
+        }
+      });
+    });
+    
+    async function loadBackups() {
+      const list = document.getElementById('backup-list');
+      list.innerHTML = '<div class="loading">加载中...</div>';
+      
+      try {
+        const backups = await api.listBackups();
+        
+        if (!backups || backups.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 12H5c-.55 0-1-.45-1-1V9c0-.55.45-1 1-1h14c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1z"/>
+              </svg>
+              <p>暂无备份记录</p>
+              <p style="font-size: 12px; margin-top: 8px;">切换到"导出配置"标签创建第一个备份</p>
+            </div>
+          `;
+          return;
+        }
+        
+        list.innerHTML = backups.map(backup => `
+          <div class="backup-item">
+            <div class="backup-info">
+              <div class="backup-name">${backup.name}</div>
+              <div class="backup-meta">
+                ${backup.editor} · ${new Date(backup.timestamp).toLocaleString('zh-CN')}
+                ${backup.description ? ' · ' + backup.description : ''}
+              </div>
+            </div>
+            <div class="backup-actions">
+              <button class="btn btn-primary btn-sm" onclick="viewBackup('${backup.id}')">查看</button>
+              <button class="btn btn-secondary btn-sm" onclick="restoreBackup('${backup.id}')">恢复</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteBackup('${backup.id}')">删除</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerHTML = '<div class="empty-state">加载失败: ' + err.message + '</div>';
+      }
+    }
+    
+    async function loadEditors() {
+      const editors = await api.getSupportedEditors();
+      const select = document.getElementById('export-editor');
+      select.innerHTML = '<option value="">选择编辑器...</option>';
+      editors.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = e.name;
+        select.appendChild(opt);
+      });
+    }
+    
+    async function exportConfig() {
+      const name = document.getElementById('export-name').value.trim();
+      const editor = document.getElementById('export-editor').value;
+      const desc = document.getElementById('export-desc').value.trim();
+      
+      if (!name) {
+        showToast('请输入备份名称', 'error');
+        return;
+      }
+      if (!editor) {
+        showToast('请选择编辑器', 'error');
+        return;
+      }
+      
+      try {
+        const result = await api.exportConfig(name, editor, desc);
+        showToast('配置导出成功!', 'success');
+        
+        const explanationsDiv = document.getElementById('export-explanations');
+        const explanations = result.explanations;
+        
+        if (explanations && explanations.length > 0) {
+          const grouped = {};
+          explanations.forEach(exp => {
+            if (!grouped[exp.category]) grouped[exp.category] = [];
+            grouped[exp.category].push(exp);
+          });
+          
+          let html = '<div class="config-explanation"><h4>配置解析</h4>';
+          for (const [category, items] of Object.entries(grouped)) {
+            html += `<div style="margin-bottom: 12px;"><span class="category-badge">${category}</span></div>`;
+            items.forEach(item => {
+              const value = typeof item.value === 'object' ? JSON.stringify(item.value) : item.value;
+              html += `
+                <div class="config-item">
+                  <div class="config-key">${item.key}</div>
+                  <div class="config-value">${value}</div>
+                  <div class="config-desc">${item.description}</div>
+                </div>
+              `;
+            });
+          }
+          html += '</div>';
+          explanationsDiv.innerHTML = html;
+        }
+        
+        document.getElementById('export-result').style.display = 'block';
+        document.getElementById('export-name').value = '';
+        document.getElementById('export-desc').value = '';
+      } catch (err) {
+        showToast('导出失败: ' + err.message, 'error');
+      }
+    }
+    
+    async function viewBackup(id) {
+      try {
+        const backup = await api.getBackup(id);
+        if (!backup) {
+          showToast('备份不存在', 'error');
+          return;
+        }
+        
+        let message = `备份: ${backup.name}\n编辑器: ${backup.editor}\n时间: ${new Date(backup.timestamp).toLocaleString('zh-CN')}`;
+        if (backup.description) message += `\n描述: ${backup.description}`;
+        message += `\n配置数量: ${backup.configs.length}`;
+        
+        alert(message);
+      } catch (err) {
+        showToast('查看失败: ' + err.message, 'error');
+      }
+    }
+    
+    async function restoreBackup(id) {
+      const confirmed = await api.showConfirmDialog('确定要恢复此配置吗？这将覆盖当前编辑器配置。');
+      if (!confirmed) return;
+      
+      try {
+        await api.restoreConfig(id);
+        showToast('配置恢复成功!', 'success');
+      } catch (err) {
+        showToast('恢复失败: ' + err.message, 'error');
+      }
+    }
+    
+    async function deleteBackup(id) {
+      const confirmed = await api.showConfirmDialog('确定要删除此备份吗？此操作不可恢复。');
+      if (!confirmed) return;
+      
+      try {
+        await api.deleteConfig(id);
+        showToast('备份已删除', 'success');
+        loadBackups();
+      } catch (err) {
+        showToast('删除失败: ' + err.message, 'error');
+      }
+    }
+    
+    function showToast(message, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast toast-' + type;
+      toast.style.display = 'block';
+      
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3000);
+    }
+    
+    document.getElementById('btn-export').addEventListener('click', exportConfig);
+    
+    loadEditors();
+    loadBackups();
+  </script>
+</body>
+</html>
